@@ -148,7 +148,7 @@ fieldDecoratorKit.setDecorator({
     type: FieldType.Object,
      extra: {
       icon: {
-        light: 'https://lf3-static.bytednsdoc.com/obj/eden-cn/brz_ljhswalryht/ljhwZthlaukjlkulzlp/2026Q4/marketplace_sku_approve/7709781403617037587_image_1%20(5).png',
+        light: 'https://lf3-static.bytednsdoc.com/obj/eden-cn/abjayvoz/ljhwZthlaukjlkulzlp/2025Q4/common_pack/7572513111346167811_%E6%8A%96%E9%9F%B3.png',
       },
       properties: [
         { key: 'product_id', type: FieldType.Text, title: t('product_id'), primary: true },
