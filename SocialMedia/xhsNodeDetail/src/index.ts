@@ -232,6 +232,22 @@ execute: async (context: any, formItemParams: any) => {
       return '';
     }
 
+  // 时间格式化：支持秒级/毫秒级时间戳、时间字符串、Date，非法值返回 null
+  const formatTime = (value: any): string | null => {
+    if (value === null || value === undefined || value === '') return null;
+    const raw = typeof value === 'string' && /^\d+$/.test(value.trim())
+      ? Number(value)
+      : value;
+    const date = typeof raw === 'number'
+      ? new Date(raw < 1e12 ? raw * 1000 : raw)
+      : new Date(raw);
+    if (Number.isNaN(date.getTime())) return null;
+    return date.toLocaleString('zh-CN', {
+      year: 'numeric', month: '2-digit', day: '2-digit',
+      hour: '2-digit', minute: '2-digit'
+    });
+  };
+
 
   try {
 
@@ -280,32 +296,43 @@ execute: async (context: any, formItemParams: any) => {
 
 
       const note = data.data.result.value.data[0].note_list[0];
-      const user = note.user;
+      if (!note) throw new Error('未获取到笔记数据');
+      const user = note.user ?? {};
     return {
       code: FieldExecuteCode.Success,
       data: {
           id: `${Math.random()}`,
-          note_id: note.id,
-          title: note.title,
-          desc: note.desc,
-          nickname: user.nickname,
-          red_id: user.red_id,
-          user_id: user.id,
-          avatar_url: user.image,
-          type: note.type,
-          hashtags: (note.hash_tag ?? []).map(item => item.name).filter(Boolean).map(name => '#' + name).join(' '),
+          note_id: note.id ?? '',
+          title: note.title ?? '',
+          desc: note.desc ?? '',
+          nickname: user.nickname ?? '',
+          red_id: user.red_id ?? '',
+          user_id: user.id ?? '',
+          avatar_url: user.image ?? '',
+          type: note.type ?? '',
+          hashtags: (note.hash_tag ?? [])
+            .map((item: any) => item?.name)
+            .filter(Boolean)
+            .map((name: any) => '#' + name)
+            .join(' '),
           liked_count: note.liked_count ?? null,
           comments_count: note.comments_count ?? null,
           collected_count: note.collected_count ?? null,
           shared_count: note.shared_count ?? null,
           view_count: note.view_count ?? null,
           cover_url: note.images_list?.[0]?.url ?? '',
-          image_urls: (note.images_list ?? []).map(item => item.url).filter(Boolean).join(','),
-          original_image_urls: (note.images_list ?? []).map(item => item.original).filter(Boolean).join(','),
+          image_urls: (note.images_list ?? [])
+            .map((item: any) => item?.url)
+            .filter(Boolean)
+            .join(','),
+          original_image_urls: (note.images_list ?? [])
+            .map((item: any) => item?.original)
+            .filter(Boolean)
+            .join(','),
           content_url: note.share_info?.link ?? '',
-          publish_time: note.time.toLocaleString('zh-CN',{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}).replace(/\//g,'/').replace(/\s+/,' ').replace(/:/,':'),
-          ip_location: note.ip_location,
-          fetched_at: new Date().toLocaleString('zh-CN',{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}).replace(/\//g,'/').replace(/\s+/,' ').replace(/:/,':'),
+          publish_time: formatTime(note.time),
+          ip_location: note.ip_location ?? '',
+          fetched_at: formatTime(new Date()),
       },
     };
   } catch (err: any) {

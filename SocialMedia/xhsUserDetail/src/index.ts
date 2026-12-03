@@ -11,7 +11,7 @@ fieldDecoratorKit.setDecorator({
   // 定义AI 字段的i18n语言资源
   i18nMap: {
     'zh-CN': {
-         "userUrl": "用户链接",
+        "userUrl": "用户链接",
         "user_id": "作者ID",
         "platform": "平台",
         "nickname": "作者昵称",
