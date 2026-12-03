@@ -145,7 +145,6 @@ fieldDecoratorKit.setDecorator({
     title: t('user_id'),
     primary: true,
   },
-  { key: 'platform', type: FieldType.Text, title: t('platform') },
   { key: 'nickname', type: FieldType.Text, title: t('nickname') },
   { key: 'red_id', type: FieldType.Text, title: t('red_id') },
   { key: 'desc', type: FieldType.Text, title: t('desc') },

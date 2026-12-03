@@ -181,27 +181,13 @@ execute: async (context: any, formItemParams: any) => {
       code: FieldExecuteCode.Success,
       data: {
           id: `${Math.random()}`,
-          aweme_id: data.data.result.value.aweme_detail.aweme_id,
-          nickname: data.data.result.value.aweme_detail.author?.nickname ?? null,
-          unique_id: data.data.result.value.aweme_detail.author?.unique_id ?? null,
-          uid: data.data.result.value.aweme_detail.author?.uid ?? null,
-          desc: data.data.result.value.aweme_detail.desc ?? '',
-          hashtags: [...new Set(
-            (data.data.result.value.aweme_detail.text_extra ?? [])
-              .map(item => item.hashtag_name)
-              .filter(Boolean)
-          )].map(name => `#${name}`).join(' '),
-          play_count: data.data.result.value.aweme_detail.statistics?.play_count ?? null,
-          digg_count: data.data.result.value.aweme_detail.statistics?.digg_count ?? null,
-          comment_count: data.data.result.value.aweme_detail.statistics?.comment_count ?? null,
-          collect_count: data.data.result.value.aweme_detail.statistics?.collect_count ?? null,
-          share_count: data.data.result.value.aweme_detail.statistics?.share_count ?? null,
-          duration_seconds: data.data.result.value.aweme_detail.video?.duration != null
-            ? data.data.result.value.aweme_detail.video.duration / 1000
-            : null,
-          content_url: data.data.result.value.aweme_detail.url || videoUrl,
-          cover_url: data.data.result.value.aweme_detail.video?.cover?.url_list?.[0] ?? null,
-          
+          aweme_id: data.data.result.value.id,
+          content_url: data.data.result.value.url,
+          transcript: data.data.result.value.transcript ?? '',
+          transcript_text: (data.data.result.value.transcript_with_timestamp ?? [])
+            .map(item => item.text)
+            .filter(Boolean)
+            .join(''),
           fetched_at: new Date().toLocaleString('zh-CN',{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}).replace(/\//g,'/').replace(/\s+/,' ').replace(/:/,':'),
       },
     };

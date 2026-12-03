@@ -188,48 +188,79 @@ execute: async (context: any, formItemParams: any) => {
     }));
   };
 
-  function normalizeUrl(input: any): string {
+  async function extractXhsUrl(input: any): Promise<{ noteUrl: string; noteId: string }> {
+      // RFC 3986 合法 URL 字符；CJK / 中文标点 / 反引号会自然截断
       const URL_RE = /https?:\/\/[A-Za-z0-9\-._~:/?#[\]@!$&'()*+,;=%]+/g;
+      // 两种小红书路径里的 24 位笔记 ID
+      const NOTE_ID_RE = /\/(?:explore|discovery\/item)\/([0-9a-z]{24})/i;
 
-      const extractFromText = (text: string): string => {
-        if (!text) return '';
+      const cleanUrl = (raw: string): string => {
+        if (!raw) return '';
         URL_RE.lastIndex = 0;
         const matches: RegExpExecArray[] = [];
         let m: RegExpExecArray | null;
-        while ((m = URL_RE.exec(text)) !== null) {
-          matches.push(m);
-        }
+        while ((m = URL_RE.exec(raw)) !== null) matches.push(m);
         if (!matches.length) return '';
-        return matches.reduce<string>(
-          (best, cur) => cur[0].length > best.length ? cur[0] : best,
-          ''
-        );
+        // 优先 xiaohongshu.com 直链；否则取最长候选；两者都已经是字符串，不要再 [0]
+        const picked = matches.find(c => /xiaohongshu\.com\//.test(c[0]))?.[0]
+          ?? matches.reduce<string>((best, cur) => cur[0].length > best.length ? cur[0] : best, '');
+        return picked.replace(/^`+|`+$/g, '');
       };
 
-      if (typeof input === 'string') {
-        return extractFromText(input);
-      }
-      if (Array.isArray(input)) {
+      const findInNode = (node: any): string => {
+        if (!node) return '';
+        if (typeof node === 'string') return cleanUrl(node);
+        return cleanUrl(String(node.link ?? ''))
+          || cleanUrl(String(node.text ?? ''));
+      };
+
+      let noteUrl = '';
+      if (typeof input === 'string') noteUrl = cleanUrl(input);
+      else if (Array.isArray(input)) {
         for (const node of input) {
-          if (!node) continue;
-          if (typeof node === 'string') {
-            const hit = extractFromText(node);
-            if (hit) return hit;
-          } else {
-            // link 字段通常存的就是纯链接，优先读它
-            const hit =
-              extractFromText(String((node as any).link ?? '')) ||
-              extractFromText(String((node as any).text ?? ''));
-            if (hit) return hit;
-          }
+          noteUrl = findInNode(node);
+          if (noteUrl) break;
         }
-        return '';
+      } else if (input && typeof input === 'object') {
+        noteUrl = findInNode(input);
       }
-      if (input && typeof input === 'object') {
-        const obj = input as any;
-        return extractFromText(String(obj.link || obj.text || obj.url || ''));
+
+      let idMatch = noteUrl.match(NOTE_ID_RE);
+      if (!idMatch && /xhslink\.cn\//.test(noteUrl)) {
+        // 短链：跟随 302 resolve（Base FaaS 域白名单已放行 xhslink.cn）
+        // 注意：xhslink 会拦截默认 curl UA，必须带正常浏览器 UA
+        // Base FaaS 会自动跟随 302 → 直接给最终 URL（可能被 encode 进登录 redirectPath）
+        const BROWSER_UA = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36';
+        try {
+          const resp: any = await context.fetch(noteUrl, {
+            method: 'GET',
+            headers: { 'User-Agent': BROWSER_UA, Accept: 'text/html' },
+          });
+          const finalUrl: string = resp.url
+            || resp.headers?.get?.('location')
+            || noteUrl;
+
+          // 可能的两种形态：
+          //  A) xiaohongshu.com/explore/<24位id>...                 ← 直链
+          //  B) xiaohongshu.com/login?redirectPath=<urlencode的直链> ← encode 进 query
+          // 正则在 encode 串上不工作，先把 redirectPath 解出来再匹配
+          const loginRedirect = finalUrl.match(/[?&]redirectPath=([^&]+)/);
+          const candidateUrls = [finalUrl];
+          if (loginRedirect) candidateUrls.push(decodeURIComponent(loginRedirect[1]));
+
+          for (const candidate of candidateUrls) {
+            idMatch = candidate.match(NOTE_ID_RE);
+            if (idMatch) {
+              noteUrl = candidate;
+              break;
+            }
+          }
+        } catch (err) {
+          debugLog({ '===短链 resolve 异常===': noteUrl, error: String(err) });
+        }
       }
-      return '';
+
+      return { noteUrl, noteId: idMatch ? idMatch[1] : '' };
     }
 
   // 时间格式化：支持秒级/毫秒级时间戳、时间字符串、Date，非法值返回 null
@@ -251,13 +282,20 @@ execute: async (context: any, formItemParams: any) => {
 
   try {
 
-          const noteUrls = normalizeUrl(noteUrl);
-          
-    let toolId: string;
-    let toolArgs: Record<string, string>;
+    const { noteUrl: noteUrlInfo, noteId } = await extractXhsUrl(noteUrl);
+
+      if (!noteUrlInfo) {
+        debugLog({ '===noteUrl为空===': true });
+        return {
+          code: FieldExecuteCode.Error,
+        };
+      }
+
+      let toolId: string;
+      let toolArgs: Record<string, string>;
 
       toolId = 'action.tikhub.xhs-note-detail';
-      toolArgs = { share_text: noteUrls };
+      toolArgs = { share_text: noteId };
 
 
 
@@ -297,7 +335,7 @@ execute: async (context: any, formItemParams: any) => {
 
       const note = data.data.result.value.data[0].note_list[0];
       if (!note) throw new Error('未获取到笔记数据');
-      const user = note.user ?? {};
+      const user = note.user;
     return {
       code: FieldExecuteCode.Success,
       data: {
