@@ -277,10 +277,9 @@ fieldDecoratorKit.setDecorator({
 
       
       // 构建请求参数
-      let modelName = `${videoMethod}-${videoResolution}`;
       
       const requestBody: any = {
-        model: modelName,
+        model: videoMethod,
         prompt: videoPrompt,
         metadata:{
           ratio: size,
