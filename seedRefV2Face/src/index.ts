@@ -93,15 +93,15 @@ fieldDecoratorKit.setDecorator({
         placeholder: '请选择模型',
         options: [
          {
-            key: 'doubao-seedance-2-0',
+            key: 'seedance-2-0',
             title: 'Seedance 2.0',
           },
           {
-            key: 'doubao-seedance-2-0-fast',
+            key: 'seedance-2-0-fast',
             title: 'Seedance 2.0 Fast',
           },
           {
-            key: 'doubao-seedance-2-0-mini',
+            key: 'seedance-2-0-mini',
             title: 'Seedance 2.0 Mini',
           }
         ]
