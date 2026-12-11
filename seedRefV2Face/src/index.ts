@@ -89,7 +89,7 @@ fieldDecoratorKit.setDecorator({
       label: t('videoMethod'),
       component: FormItemComponent.SingleSelect,
       props: {
-        defaultValue: 'doubao-seedance-2-0',
+        defaultValue: 'seedance-2-0',
         placeholder: '请选择模型',
         options: [
          {
